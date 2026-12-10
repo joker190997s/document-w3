@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ตู้เอกสารส่วนตัว</title>
+<meta name="claude:search" content="Personal document vault in Thai. Upload PDFs, photos, short videos and text files, sort them into folders such as ID cards, money, health, home and car, search by name or note, open them in a viewer, save them to the device, or delete them. A storage gauge shows how much space is used and warns when it is nearly full. Deep teal header panel, color-coded file cards, looks like a tidy filing cabinet. Similar to a private file locker or cloud drive.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column like a filing cabinet. A deep teal drawer panel holds the title and the
+   storage gauge (ticks at 70% and 90% mark where warnings start), then an upload slot, search,
+   and a grid of file cards whose color follows their folder. A viewer overlay opens files. */
+:root{
+  --bg:#E8EDEF; --surface:#FFFFFF; --surface-2:#F2F5F6; --ink:#12222A; --muted:#51636C; --line:#D0D9DD;
+  --accent:#0E6B78; --accent-ink:#FFFFFF; --accent-soft:#D7EDF0;
+  --ok:#1B7F4B; --warn:#8A5700; --crit:#B3261E;
+  --hero-a:#0A2830; --hero-b:#11505B; --hero-line:rgba(255,255,255,.08);
+  --shadow:0 1px 2px rgba(18,34,42,.06),0 10px 24px -14px rgba(18,34,42,.28);
+  --shadow-hover:0 2px 4px rgba(18,34,42,.08),0 16px 32px -14px rgba(18,34,42,.38);
+  --c-id:#2F5FB3; --c-money:#1F7A4D; --c-health:#B5365C; --c-home:#9A5B12; --c-work:#6B4FB0; --c-other:#55666F;
+  --font-display:"Prompt","IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C151A; --surface:#15222A; --surface-2:#1B2B34; --ink:#E6EEF1; --muted:#9BAEB8; --line:#2A3D47;
+    --accent:#4DB8C6; --accent-ink:#06242A; --accent-soft:#16363E;
+    --ok:#5CCB91; --warn:#E3B04B; --crit:#FF8A80;
+    --hero-a:#071B21; --hero-b:#0D3A44; --hero-line:rgba(255,255,255,.07);
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 24px -14px rgba(0,0,0,.6);
+    --shadow-hover:0 2px 4px rgba(0,0,0,.4),0 16px 32px -14px rgba(0,0,0,.75);
+    --c-id:#7FA8F0; --c-money:#5CCB91; --c-health:#F08BA8; --c-home:#E3A64B; --c-work:#B6A0F0; --c-other:#9BAEB8;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C151A; --surface:#15222A; --surface-2:#1B2B34; --ink:#E6EEF1; --muted:#9BAEB8; --line:#2A3D47;
+  --accent:#4DB8C6; --accent-ink:#06242A; --accent-soft:#16363E;
+  --ok:#5CCB91; --warn:#E3B04B; --crit:#FF8A80;
+  --hero-a:#071B21; --hero-b:#0D3A44; --hero-line:rgba(255,255,255,.07);
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 24px -14px rgba(0,0,0,.6);
+  --shadow-hover:0 2px 4px rgba(0,0,0,.4),0 16px 32px -14px rgba(0,0,0,.75);
+  --c-id:#7FA8F0; --c-money:#5CCB91; --c-health:#F08BA8; --c-home:#E3A64B; --c-work:#B6A0F0; --c-other:#9BAEB8;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.6;
+  padding-block:20px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2{font-family:var(--font-display);margin:0;font-weight:600;text-wrap:balance}
+h1{font-size:1.95rem;line-height:1.2;color:#F2FAFB}
+h2{font-size:1.1rem}
+.muted{color:var(--muted)}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* hero drawer panel */
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;align-items:center;
+  padding:26px;border-radius:20px;color:#E4F3F5;border:1px solid var(--hero-line);overflow:hidden;
+  background:linear-gradient(135deg,var(--hero-a),var(--hero-b));box-shadow:var(--shadow)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 30px)}
+.hero>*{position:relative;z-index:1}
+.brand{display:flex;gap:16px;align-items:center;min-width:0}
+.logo{flex:none;color:#7FDCE8;width:52px;height:52px}
+.hero .muted{color:rgba(228,243,245,.72)}
+.gauge{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px 18px;
+  display:flex;flex-direction:column;gap:12px;min-width:0}
+.gauge-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.gauge-top strong{font-family:var(--font-display);font-weight:500;color:#F2FAFB}
+.pill{font-size:.8rem;font-weight:600;padding:2px 11px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:rgba(95,208,222,.18);color:#93E6F0}
+.pill.warn{background:rgba(242,193,78,.2);color:#F6D27C}
+.pill.crit,.pill.full{background:rgba(255,138,128,.2);color:#FFA9A2}
+.bar{position:relative;height:14px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);overflow:hidden}
+.bar i{position:relative;z-index:0;display:block;height:100%;background:linear-gradient(90deg,#3FB8C8,#6FDCE8);border-radius:99px}
+.bar.warn i{background:linear-gradient(90deg,#E0A93A,#F6CF72)}
+.bar.crit i,.bar.full i{background:linear-gradient(90deg,#F0685D,#FF9A91)}
+.bar::before,.bar::after{content:"";position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.55);z-index:1}
+.bar::before{left:70%}
+.bar::after{left:90%}
+.gauge-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.84rem;color:rgba(228,243,245,.76)}
+.advice{margin:0;font-size:.88rem;padding:9px 12px;border-radius:10px}
+.advice.warn{background:rgba(242,193,78,.16);color:#F6D27C}
+.advice.crit,.advice.full{background:rgba(255,138,128,.16);color:#FFA9A2}
+.advice .btn{margin:4px 6px 0 0}
+
+/* upload slot */
+.slot{background:var(--surface);border:2px dashed var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-wrap:wrap;
+  gap:16px;align-items:center;justify-content:space-between;transition:border-color .15s,background-color .15s}
+.slot.over{border-color:var(--accent);background:var(--accent-soft)}
+.slot.off{opacity:.6}
+.slot-main{display:flex;gap:14px;align-items:flex-start;min-width:0;flex:1 1 280px}
+.slot-icon{flex:none;width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.slot-text{min-width:0}
+.slot-text p{margin:2px 0 0;font-size:.85rem}
+.slot-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:8px 16px;cursor:pointer;font-weight:500;
+  transition:border-color .15s,background-color .15s,transform .15s}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--crit)}
+.btn.danger:hover{border-color:var(--crit)}
+.btn[disabled],.btn.disabled{opacity:.5;cursor:not-allowed}
+.btn.small{padding:4px 12px;font-size:.85rem;border-radius:8px}
+.field{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;min-width:0;max-width:100%}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.status{display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.status:empty{display:none}
+.status .good{color:var(--ok)}
+.status .bad{color:var(--crit)}
+
+/* search */
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.searchbox{position:relative;flex:1 1 240px;max-width:380px}
+.searchbox svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.searchbox .field{width:100%;padding-left:38px;border-radius:99px}
+
+/* grid and cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.card{--cat:var(--c-other);background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;
+  flex-direction:column;min-width:0;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);border-color:var(--cat)}
+.card[data-cat="id"]{--cat:var(--c-id)}
+.card[data-cat="money"]{--cat:var(--c-money)}
+.card[data-cat="health"]{--cat:var(--c-health)}
+.card[data-cat="home"]{--cat:var(--c-home)}
+.card[data-cat="work"]{--cat:var(--c-work)}
+.thumb{aspect-ratio:4/3;max-width:100%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;
+  border-bottom:1px solid var(--line);overflow:hidden;cursor:pointer;
+  background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cat) 9%,var(--surface-2)) 0 10px,var(--surface-2) 10px 20px)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ext{font-family:var(--font-mono);font-weight:500;font-size:1.25rem;letter-spacing:.1em;color:var(--cat);background:var(--surface);
+  border:2px solid var(--cat);border-radius:10px;padding:6px 16px;box-shadow:0 6px 14px -8px rgba(0,0,0,.35)}
+.card-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
+.name{font-weight:600;overflow-wrap:anywhere;line-height:1.4}
+.note{font-size:.88rem;color:var(--muted);overflow-wrap:anywhere;margin:0}
+.meta{font-size:.8rem;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);
+  background:color-mix(in srgb,var(--cat) 14%,transparent);color:var(--cat);border-radius:99px;padding:1px 10px;font-weight:600}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cat)}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.edit{display:flex;flex-direction:column;gap:8px}
+.edit label{font-size:.8rem;color:var(--muted)}
+.edit .field{width:100%}
+.empty{grid-column:1/-1;text-align:center;padding:40px 16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;gap:6px}
+.empty-icon{color:var(--accent);margin-bottom:6px}
+.empty p{margin:0;max-width:44ch}
+.foot{font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:4px;padding-top:4px}
+
+/* toast: stays on screen so messages are seen wherever the page is scrolled */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:200;
+  width:max-content;max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;
+  box-shadow:var(--shadow-hover);font-size:.92rem}
+.toast.bad{background:var(--crit);color:var(--bg)}
+
+/* file viewer */
+.viewer{position:fixed;inset:0;z-index:150;background:rgba(5,12,16,.74);display:flex;align-items:center;justify-content:center;
+  padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.viewer-panel{background:var(--surface);color:var(--ink);border-radius:16px;width:min(100%,980px);height:min(100%,860px);
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow-hover)}
+.viewer-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.viewer-title{font-weight:600;min-width:0;overflow-wrap:anywhere;flex:1 1 200px}
+.viewer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.viewer-actions a{text-decoration:none;color:inherit;display:inline-block}
+.viewer-body{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;background:var(--surface-2)}
+.viewer-body img,.viewer-body video{max-width:100%;max-height:100%;object-fit:contain}
+.viewer-body iframe{width:100%;height:100%;border:0;background:#fff}
+.viewer-body pre{margin:0;padding:16px;width:100%;align-self:stretch;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:.85rem}
+.viewer-note{padding:8px 16px;font-size:.82rem;color:var(--muted);border-top:1px solid var(--line)}
+
+@media (max-width:640px){
+  .hero{grid-template-columns:minmax(0,1fr);padding:20px}
+  h1{font-size:1.6rem}
+  .logo{width:44px;height:44px}
+  .thumb{aspect-ratio:16/9}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.card:hover{transform:none}}
+</style>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header class="hero">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="5" width="32" height="38" rx="4"/><path d="M8 24h32"/><rect x="19" y="12" width="10" height="4" rx="2"/><rect x="19" y="31" width="10" height="4" rx="2"/></svg>
+      <h1>ตู้เอกสารส่วนตัว</h1>
+    </div>
+    <section class="gauge" id="gauge" aria-label="พื้นที่เก็บไฟล์"></section>
+  </header>
+
+  <section class="slot" id="slot" aria-label="เพิ่มไฟล์">
+    <div class="slot-main">
+      <div class="slot-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg></div>
+      <div class="slot-text">
+        <h2>เพิ่มไฟล์เข้าตู้</h2>
+        <p class="muted">ลากไฟล์มาวางที่นี่ หรือกดเลือกไฟล์ได้หลายไฟล์พร้อมกัน</p>
+        <p class="muted">รองรับ PDF, JPG, PNG, WebP, GIF, MP4, WebM, TXT, CSV, MD, JSON ไฟล์ละไม่เกิน 32 MB<br>ไฟล์ Word, Excel และ HEIC ให้แปลงเป็น PDF หรือ JPG ก่อน</p>
+      </div>
+    </div>
+    <div class="slot-controls">
+      <label class="visually-hidden" for="up-cat">แฟ้มปลายทาง</label>
+      <select class="field" id="up-cat"></select>
+      <label class="btn primary" id="pick-label" for="pick">เลือกไฟล์</label>
+      <input class="visually-hidden" type="file" id="pick" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.txt,.csv,.md,.json">
+    </div>
+  </section>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <section aria-label="รายการเอกสาร" style="display:flex;flex-direction:column;gap:14px">
+    <div class="toolbar">
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <label class="visually-hidden" for="q">ค้นหา</label>
+        <input class="field" id="q" type="search" placeholder="ค้นหาชื่อไฟล์ บันทึก หรือแฟ้ม" autocomplete="off">
+      </div>
+      <span class="muted mono" id="count"></span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <footer class="foot">
+    <span id="foot1">หน้านี้เป็นส่วนตัวจนกว่าคุณจะกดแชร์ ถ้ามีบัตรหรือเอกสารการเงิน อย่าแชร์ลิงก์ให้ใคร</span>
+    <span id="foot2">ควรมีสำเนาสำคัญอีกที่หนึ่ง (เช่น Google Drive) เผื่อบัญชีมีปัญหา</span>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* Local storage shim: only used by the standalone .html build, where window.claude does not exist.
+   Implements the small part of the `db`, `assets` and `downloads` namespaces that the page calls,
+   on top of IndexedDB (rows in "docs", file bytes in "blobs"). */
+(function(){
+  if(window.claude)return;
+  window.__localVault=true;
+  var DBN="personal-doc-vault",dbp=null,subs=[],urls={};
+  function uid(){
+    if(window.crypto&&crypto.randomUUID)return crypto.randomUUID().replace(/-/g,"");
+    return Math.random().toString(36).slice(2)+Date.now().toString(36)+Math.random().toString(36).slice(2);
+  }
+  function open(){
+    if(dbp)return dbp;
+    dbp=new Promise(function(res,rej){
+      var r=indexedDB.open(DBN,1);
+      r.onupgradeneeded=function(){var d=r.result;d.createObjectStore("docs",{keyPath:"id"});d.createObjectStore("blobs",{keyPath:"id"})};
+      r.onsuccess=function(){res(r.result)};
+      r.onerror=function(){rej(r.error)};
+    });
+    return dbp;
+  }
+  function run(store,mode,fn){
+    return open().then(function(d){
+      return new Promise(function(res,rej){
+        var t=d.transaction(store,mode),s=t.objectStore(store),req=fn(s);
+        t.oncomplete=function(){res(req&&req.result)};
+        t.onerror=function(){rej(t.error)};
+        t.onabort=function(){rej(t.error||{name:"AbortError"})};
+      });
+    });
+  }
+  function snapshot(){
+    return run("docs","readonly",function(s){return s.getAll()}).then(function(rows){
+      return {docs:rows.map(function(r){return {id:r.id,data:function(){return r}}}),metadata:{fromCache:false}};
+    });
+  }
+  function notify(){snapshot().then(function(sn){subs.slice().forEach(function(cb){cb(sn)})})}
+  function fail(e){
+    var quota=e&&(e.name==="QuotaExceededError"||(e.name==="AbortError"&&/quota/i.test(String(e.message||""))));
+    return {code:quota?"quota_or_state":"upstream_error",message:String(e&&e.message||e)};
+  }
+  var dbApi={
+    collection:function(){
+      return {
+        onSnapshot:function(next,err){
+          subs.push(next);
+          snapshot().then(next,function(){if(err)err({code:"unavailable",message:"local store"})});
+          return function(){subs=subs.filter(function(x){return x!==next})};
+        },
+        add:function(data){
+          var id=uid(),row=Object.assign({},data,{id:id});
+          return run("docs","readwrite",function(s){return s.put(row)}).then(function(){notify();return {id:id}},function(e){throw fail(e)});
+        },
+        doc:function(id){
+          return {
+            update:function(patch){
+              return open().then(function(d){
+                return new Promise(function(res,rej){
+                  var t=d.transaction("docs","readwrite"),s=t.objectStore("docs"),g=s.get(id);
+                  g.onsuccess=function(){if(!g.result){t.abort();return}s.put(Object.assign({},g.result,patch))};
+                  t.oncomplete=function(){notify();res()};
+                  t.onerror=t.onabort=function(){rej({code:"invalid_argument",message:"update failed"})};
+                });
+              });
+            },
+            delete:function(){
+              return run("docs","readwrite",function(s){return s.delete(id)}).then(function(){notify()},function(e){throw fail(e)});
+            }
+          };
+        }
+      };
+    }
+  };
+  function quota(){
+    if(navigator.storage&&navigator.storage.estimate){
+      return navigator.storage.estimate().then(function(e){return e.quota||1073741824},function(){return 1073741824});
+    }
+    return Promise.resolve(1073741824);
+  }
+  var assetsApi={
+    upload:function(blob,opt){
+      var id=uid(),type=(opt&&opt.type)||blob.type||"application/octet-stream",stored=new Blob([blob],{type:type});
+      return run("blobs","readwrite",function(s){return s.put({id:id,blob:stored,type:type,size:stored.size,createdAt:new Date().toISOString()})})
+        .then(function(){urls[id]=URL.createObjectURL(stored);return {id:id,url:urls[id],sizeBytes:stored.size,contentType:type}},function(e){throw fail(e)});
+    },
+    list:function(){
+      return run("blobs","readonly",function(s){return s.getAll()}).then(function(rows){
+        var bytes=0,assets=rows.map(function(r){
+          bytes+=r.size||0;
+          if(!urls[r.id])urls[r.id]=URL.createObjectURL(r.blob);
+          return {id:r.id,url:urls[r.id],contentType:r.type,sizeBytes:r.size,createdAt:r.createdAt};
+        });
+        return quota().then(function(q){return {assets:assets,usage:{files:assets.length,bytes:bytes,maxFiles:100000,maxBytes:q}}});
+      });
+    },
+    delete:function(id){
+      return run("blobs","readwrite",function(s){return s.delete(id)}).then(function(){
+        if(urls[id]){URL.revokeObjectURL(urls[id]);delete urls[id]}
+        return {deleted:true};
+      },function(e){throw fail(e)});
+    }
+  };
+  var downloadsApi={
+    save:function(o){
+      var b=(o.data instanceof Blob)?o.data:new Blob([o.data]),u=URL.createObjectURL(b),a=document.createElement("a");
+      a.href=u;a.download=o.filename||"file";document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(u)},5000);
+      return Promise.resolve({status:"saved"});
+    }
+  };
+  var ok=!!window.indexedDB;
+  window.claude={use:function(n){
+    if(n==="db")return Promise.resolve(ok?dbApi:null);
+    if(n==="assets")return Promise.resolve(ok?assetsApi:null);
+    if(n==="downloads")return Promise.resolve(downloadsApi);
+    return Promise.resolve(null);
+  }};
+  if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){})}
+})();
+</script>
+<script>
+(function(){
+  var CATS=[["id","บัตรประจำตัว"],["money","การเงิน"],["health","สุขภาพ"],["home","บ้านและรถ"],["work","งานและการศึกษา"],["other","อื่นๆ"]];
+  var TYPES={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",
+    mp4:"video/mp4",webm:"video/webm",txt:"text/plain",csv:"text/csv",md:"text/markdown",json:"application/json"};
+  var MAX_FILE=32*1024*1024;
+  var ICON_DRAWER='<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="5" width="32" height="38" rx="4"/><path d="M8 24h32"/><rect x="19" y="12" width="10" height="4" rx="2"/><rect x="19" y="31" width="10" height="4" rx="2"/></svg>';
+
+  var S={docs:[],loaded:false,fresh:false,slow:false,dbState:"pending",assetsState:"pending",dbErr:null,
+         filter:"all",q:"",usage:null,assets:null,urls:{},editing:null,confirming:null,deleting:{},confirmOrphans:false,busy:false};
+  var dbApi=null,assetsApi=null,viewerEl=null,viewerReturn=null,toastTimer=null;
+
+  function $(id){return document.getElementById(id)}
+  function catLabel(id){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===id)return CATS[i][1];return "อื่นๆ"}
+  function h(tag,props){
+    var el=document.createElement(tag);
+    if(props)for(var k in props){
+      var v=props[k]; if(v==null||v===false)continue;
+      if(k==="class")el.className=v;
+      else if(k==="text")el.textContent=v;
+      else if(k==="value")el.value=v;
+      else if(k==="disabled")el.disabled=!!v;
+      else if(k.slice(0,2)==="on")el.addEventListener(k.slice(2),v);
+      else el.setAttribute(k,v===true?"":String(v));
+    }
+    for(var i=2;i<arguments.length;i++)add(el,arguments[i]);
+    return el;
+  }
+  function add(el,c){
+    if(c==null||c===false)return;
+    if(Array.isArray(c)){c.forEach(function(x){add(el,x)});return}
+    el.appendChild(typeof c==="string"?document.createTextNode(c):c);
+  }
+  function staticSvg(markup){
+    var t=document.createElement("template"); t.innerHTML=markup; return t.content.firstChild;
+  }
+  function fmtBytes(n){
+    if(!isFinite(n))return "-";
+    if(n<1024)return n+" B";
+    if(n<1048576)return (n/1024).toFixed(0)+" KB";
+    if(n<1073741824)return (n/1048576).toFixed(1)+" MB";
+    return (n/1073741824).toFixed(2)+" GB";
+  }
+  function fmtDate(iso){
+    try{return new Date(iso).toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}
+  }
+  function extOf(name){var m=/\.([A-Za-z0-9]+)$/.exec(name||"");return m?m[1].toLowerCase():""}
+  function codeOf(e){return e&&e.code?" (รหัส "+e.code+")":""}
+  function errText(e){
+    switch(e&&e.code){
+      case "too_large":return "ไฟล์ใหญ่เกิน 32 MB";
+      case "unsupported_type":return "ชนิดไฟล์นี้ยังไม่รองรับ";
+      case "quota_or_state":return "พื้นที่เต็มแล้ว ลบไฟล์เก่าก่อนแล้วลองใหม่";
+      case "rate_limited":return "อัปโหลดถี่เกินไป รอสักครู่แล้วลองใหม่";
+      case "store_unavailable":return "ระบบขัดข้องชั่วคราว ลองอีกครั้ง";
+      case "not_granted":case "capability_disabled":case "capability_removed":return "บัญชีนี้ไม่มีสิทธิ์อัปโหลดในมุมมองนี้";
+      default:return "ไม่สำเร็จ ลองอีกครั้ง";
+    }
+  }
+  function fileUrl(id){return S.urls[id]||("/_blob/"+id)}
+  function toast(text,kind){
+    var t=$("toast"); t.textContent=text; t.className="toast"+(kind==="bad"?" bad":""); t.hidden=false;
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){t.hidden=true},kind==="bad"?10000:4000);
+  }
+
+  /* ---------- gauge ---------- */
+  function level(pct){return pct>=100?"full":pct>=90?"crit":pct>=70?"warn":"ok"}
+  var LEVEL_TEXT={ok:"พื้นที่เหลือเยอะ",warn:"ใกล้เต็ม",crit:"เกือบเต็ม",full:"เต็มแล้ว"};
+  var ADVICE={
+    warn:"พื้นที่เหลือไม่ถึง 30% ลบไฟล์ที่ไม่ใช้แล้ว หรือย้ายไฟล์ใหญ่ เช่น วิดีโอ ไปเก็บที่อื่น",
+    crit:"พื้นที่เหลือไม่ถึง 10% ลบไฟล์ใหญ่ก่อนเพิ่มไฟล์ใหม่",
+    full:"เต็มแล้ว เพิ่มไฟล์ไม่ได้ ต้องลบไฟล์ก่อน"
+  };
+  function usagePct(u){
+    var a=u.maxBytes?u.bytes/u.maxBytes*100:0, b=u.maxFiles?u.files/u.maxFiles*100:0;
+    return Math.max(a,b);
+  }
+  function isFull(){return !!S.usage&&usagePct(S.usage)>=100}
+  /* files stored in the vault that no list row points at (left behind by a failed delete) */
+  function orphans(){
+    if(!S.loaded||!S.fresh||!S.assets||S.busy||Object.keys(S.deleting).length)return [];
+    var ref={}; S.docs.forEach(function(d){if(d.assetId)ref[d.assetId]=1});
+    return S.assets.filter(function(a){return !ref[a.id]});
+  }
+  function clearOrphans(){
+    var list=orphans(); S.confirmOrphans=false;
+    if(!list.length||!assetsApi){renderGauge();return}
+    var done=0,failed=0,lastErr=null;
+    list.reduce(function(p,a){
+      return p.then(function(){return assetsApi.delete(a.id)}).then(function(){done++},function(e){failed++;lastErr=e});
+    },Promise.resolve()).then(function(){
+      toast(failed?("ล้างได้ "+done+" ไฟล์ ไม่สำเร็จ "+failed+codeOf(lastErr)):("ล้างไฟล์ค้าง "+done+" ไฟล์แล้ว"),failed?"bad":"");
+      return refreshUsage();
+    });
+  }
+  function renderGauge(){
+    var box=$("gauge"); box.replaceChildren();
+    if(S.assetsState==="pending"){box.append(h("span",{class:"muted",text:"กำลังตรวจสอบพื้นที่…"}));return}
+    if(S.assetsState==="none"||!S.usage){
+      box.append(h("strong",{text:"พื้นที่เก็บไฟล์"}),
+        h("span",{class:"muted",text:S.assetsState==="none"?"ยังวัดพื้นที่ไม่ได้ในมุมมองนี้ เปิดด้วยบัญชีเจ้าของเพื่ออัปโหลดและดูพื้นที่":"ยังอ่านค่าพื้นที่ไม่ได้ ลองรีเฟรช"}));
+      return;
+    }
+    var u=S.usage, pct=usagePct(u), lv=level(pct), shown=Math.min(100,pct);
+    if(pct>0&&shown<2)shown=2;
+    var bar=h("div",{class:"bar "+lv,role:"progressbar","aria-valuemin":"0","aria-valuemax":"100","aria-valuenow":String(Math.round(Math.min(100,pct))),"aria-label":"พื้นที่ที่ใช้ไป"});
+    var fill=document.createElement("i"); fill.style.width=shown+"%"; bar.appendChild(fill);
+    box.append(
+      h("div",{class:"gauge-top"},h("strong",{text:"พื้นที่เก็บไฟล์"}),h("span",{class:"pill "+lv,text:LEVEL_TEXT[lv]+" · ใช้ไป "+Math.round(Math.min(100,pct))+"%"})),
+      bar,
+      h("div",{class:"gauge-meta"},
+        h("span",{class:"mono",text:fmtBytes(u.bytes)+" / "+fmtBytes(u.maxBytes)}),
+        h("span",{class:"mono",text:"ไฟล์ "+u.files+" / "+u.maxFiles}),
+        h("span",{class:"mono",text:"เหลือ "+fmtBytes(Math.max(0,u.maxBytes-u.bytes))})
+      )
+    );
+    if(ADVICE[lv])box.append(h("p",{class:"advice "+lv,text:ADVICE[lv]}));
+    var orph=orphans();
+    if(orph.length){
+      var sum=orph.reduce(function(n,a){return n+(a.sizeBytes||0)},0), row=h("div",{class:"advice warn"});
+      if(S.confirmOrphans){
+        row.append(h("span",{text:"ลบไฟล์ค้าง "+orph.length+" ไฟล์ ("+fmtBytes(sum)+") ถาวร? "}),
+          h("button",{class:"btn danger small",type:"button",onclick:clearOrphans,text:"ยืนยันลบ"}),
+          h("button",{class:"btn small",type:"button",onclick:function(){S.confirmOrphans=false;renderGauge()},text:"ยกเลิก"}));
+      }else{
+        row.append(h("span",{text:"พบไฟล์ค้าง "+orph.length+" ไฟล์ ("+fmtBytes(sum)+") ที่ไม่มีรายการชี้ถึง ซึ่งกินพื้นที่อยู่ "}),
+          h("button",{class:"btn small",type:"button",onclick:function(){S.confirmOrphans=true;renderGauge()},text:"ล้างไฟล์ค้าง"}));
+      }
+      box.append(row);
+    }
+  }
+  function refreshUsage(){
+    if(!assetsApi)return Promise.resolve();
+    return assetsApi.list().then(function(r){
+      S.usage=r.usage; S.assets=r.assets||[]; S.urls={};
+      S.assets.forEach(function(a){S.urls[a.id]=a.url});
+      S.assetsState="ready";
+    }).catch(function(){ /* keep the last known usage */ })
+      .then(function(){renderGauge();renderSlot();render()});
+  }
+
+  /* ---------- upload ---------- */
+  function renderSlot(){
+    var slot=$("slot"), can=!!assetsApi&&!!dbApi&&!isFull()&&!S.busy;
+    slot.classList.toggle("off",!can);
+    $("pick").disabled=!can;
+    $("up-cat").disabled=!can;
+    $("pick-label").classList.toggle("disabled",!can);
+  }
+  function say(lines){
+    var st=$("status"); st.replaceChildren();
+    lines.forEach(function(l){st.append(h("div",{class:l.bad?"bad":"good",text:l.text}))});
+  }
+  async function handleFiles(list){
+    var files=Array.prototype.slice.call(list||[]);
+    if(!files.length||!assetsApi||!dbApi||S.busy)return;
+    S.busy=true; renderSlot();
+    var ok=0, lines=[], cat=$("up-cat").value;
+    for(var i=0;i<files.length;i++){
+      var f=files[i];
+      say([{text:"กำลังอัปโหลด "+f.name+" ("+(i+1)+"/"+files.length+")"}]);
+      var type=TYPES[extOf(f.name)];
+      if(!type){lines.push({bad:true,text:f.name+": ชนิดไฟล์นี้ยังไม่รองรับ"});continue}
+      if(f.size===0){lines.push({bad:true,text:f.name+": ไฟล์ว่าง"});continue}
+      if(f.size>MAX_FILE){lines.push({bad:true,text:f.name+": ไฟล์ใหญ่เกิน 32 MB"});continue}
+      if(S.usage&&(S.usage.maxBytes-S.usage.bytes<f.size||S.usage.files>=S.usage.maxFiles)){
+        lines.push({bad:true,text:f.name+": พื้นที่ไม่พอ ลบไฟล์เก่าก่อนแล้วลองใหม่"});continue;
+      }
+      try{
+        var r=await assetsApi.upload(f,{type:type});
+        try{
+          await dbApi.collection("docs").add({name:f.name,category:cat,note:"",assetId:r.id,size:r.sizeBytes,contentType:r.contentType,addedAt:new Date().toISOString()});
+          ok++;
+        }catch(e2){
+          try{await assetsApi.delete(r.id)}catch(e3){}
+          lines.push({bad:true,text:f.name+": บันทึกรายการไม่สำเร็จ"});
+        }
+      }catch(e){
+        lines.push({bad:true,text:f.name+": "+errText(e)});
+      }
+      await refreshUsage();
+    }
+    var bad=lines.length;
+    if(ok)lines.unshift({text:"เพิ่มแล้ว "+ok+" ไฟล์"});
+    say(lines);
+    toast(ok?("เพิ่มแล้ว "+ok+" ไฟล์"+(bad?" · ไม่สำเร็จ "+bad+" ไฟล์":"")):"เพิ่มไฟล์ไม่สำเร็จ ดูรายละเอียดที่ช่องเพิ่มไฟล์",bad?"bad":"");
+    S.busy=false; $("pick").value=""; renderSlot(); renderGauge();
+  }
+
+  /* ---------- viewer ---------- */
+  function closeViewer(){
+    if(viewerEl){viewerEl.remove();viewerEl=null}
+    document.removeEventListener("keydown",onViewerKey);
+    if(viewerReturn&&viewerReturn.focus){try{viewerReturn.focus()}catch(e){}}
+    viewerReturn=null;
+  }
+  function onViewerKey(e){if(e.key==="Escape")closeViewer()}
+  function saveToDevice(d){
+    var c=window.claude, url=fileUrl(d.assetId);
+    var p=(c&&c.use)?c.use("downloads"):Promise.resolve(null);
+    p.then(function(dl){
+      if(!dl){toast("มุมมองนี้บันทึกไฟล์ลงเครื่องไม่ได้ ให้กด “เปิดในแท็บใหม่” แล้วบันทึกจากเบราว์เซอร์","bad");return}
+      return fetch(url).then(function(r){if(!r.ok)throw {code:"http_"+r.status};return r.blob()})
+        .then(function(b){return dl.save({filename:d.name||"file",data:b})})
+        .then(function(){toast("ส่งไฟล์ไปบันทึกแล้ว")});
+    }).catch(function(e){
+      if(e&&e.code==="declined")return;
+      toast("บันทึกลงเครื่องไม่สำเร็จ"+codeOf(e),"bad");
+    });
+  }
+  function openViewer(d){
+    closeViewer();
+    var url=fileUrl(d.assetId), type=d.contentType||"", body=h("div",{class:"viewer-body"}), note=null;
+    if(type.indexOf("image/")===0){
+      var img=h("img",{src:url,alt:d.name||""});
+      img.addEventListener("error",function(){body.replaceChildren(h("p",{class:"muted",text:"แสดงรูปไม่ได้ ลองกด “เปิดในแท็บใหม่”"}))});
+      body.append(img);
+    }else if(type.indexOf("video/")===0){
+      body.append(h("video",{src:url,controls:true,playsinline:true}));
+    }else if(type==="application/pdf"){
+      body.append(h("iframe",{src:url,title:d.name||"PDF"}));
+      note=h("div",{class:"viewer-note",text:"ถ้า PDF ไม่แสดงในกรอบนี้ ให้กด “เปิดในแท็บใหม่” หรือ “บันทึกลงเครื่อง”"});
+    }else{
+      var pre=h("pre",{text:"กำลังโหลด…"}); body.append(pre);
+      fetch(url).then(function(r){if(!r.ok)throw 0;return r.text()})
+        .then(function(t){pre.textContent=t.slice(0,200000)})
+        .catch(function(){pre.textContent="เปิดในหน้านี้ไม่ได้ ใช้ปุ่ม “เปิดในแท็บใหม่” หรือ “บันทึกลงเครื่อง”"});
+    }
+    var closeBtn=h("button",{class:"btn small primary",type:"button",onclick:closeViewer,text:"ปิด"});
+    var panel=h("div",{class:"viewer-panel",role:"dialog","aria-modal":"true","aria-label":d.name||"ไฟล์"},
+      h("div",{class:"viewer-head"},
+        h("div",{class:"viewer-title",text:d.name||"ไฟล์"}),
+        h("div",{class:"viewer-actions"},
+          h("a",{class:"btn small",href:url,target:"_blank",rel:"noopener",text:"เปิดในแท็บใหม่"}),
+          h("button",{class:"btn small",type:"button",onclick:function(){saveToDevice(d)},text:"บันทึกลงเครื่อง"}),
+          closeBtn)),
+      body,note);
+    viewerEl=h("div",{class:"viewer"},panel);
+    viewerEl.addEventListener("click",function(e){if(e.target===viewerEl)closeViewer()});
+    document.body.appendChild(viewerEl);
+    document.addEventListener("keydown",onViewerKey);
+    closeBtn.focus();
+  }
+
+  /* ---------- list ---------- */
+  function visibleDocs(){
+    var q=S.q.trim().toLowerCase();
+    return S.docs.filter(function(d){
+      if(S.filter!=="all"&&d.category!==S.filter)return false;
+      if(!q)return true;
+      return ((d.name||"")+" "+(d.note||"")+" "+catLabel(d.category)).toLowerCase().indexOf(q)>=0;
+    }).sort(function(a,b){return (b.addedAt||"").localeCompare(a.addedAt||"")});
+  }
+  function emptyState(){
+    if(S.dbState==="none")return h("div",{class:"empty"},h("h2",{text:"เปิดตู้เอกสารไม่ได้"}),h("p",{class:"muted",text:"มุมมองนี้ยังเชื่อมที่เก็บข้อมูลไม่ได้ ให้เปิดหน้านี้ด้วยบัญชีเจ้าของ"}));
+    if(S.dbErr)return h("div",{class:"empty"},h("h2",{text:"อ่านรายการไม่ได้"}),h("p",{class:"muted",text:"การเชื่อมต่อขัดข้อง ลองรีเฟรชหน้านี้"}));
+    if(!S.loaded)return h("div",{class:"empty"},h("p",{class:"muted",text:S.slow?"ยังเชื่อมต่อไม่ได้ ข้อมูลที่เห็นอาจไม่ใช่ล่าสุด":"กำลังโหลดรายการ…"}));
+    if(!S.docs.length)return h("div",{class:"empty"},h("div",{class:"empty-icon"},staticSvg(ICON_DRAWER)),h("h2",{text:"ตู้ยังว่างอยู่"}),h("p",{class:"muted",text:"เริ่มจากสำเนาบัตรประชาชน หน้าพาสปอร์ต หรือสมุดบัญชี แล้วเลือกแฟ้มที่ช่องด้านบน"}));
+    return h("div",{class:"empty"},h("h2",{text:"ไม่พบเอกสาร"}),h("p",{class:"muted",text:"ลองเปลี่ยนคำค้นหา หรือพิมพ์ชื่อแฟ้ม เช่น การเงิน"}));
+  }
+  function thumb(d){
+    var t=h("div",{class:"thumb"});
+    if(d.assetId){
+      t.addEventListener("click",function(){viewerReturn=null;openViewer(d)});
+    }
+    if((d.contentType||"").indexOf("image/")===0&&d.assetId){
+      var img=h("img",{src:fileUrl(d.assetId),alt:d.name||"",loading:"lazy"});
+      img.addEventListener("error",function(){t.replaceChildren(h("span",{class:"ext",text:(extOf(d.name)||"FILE").toUpperCase()}))});
+      t.append(img);
+    }else t.append(h("span",{class:"ext",text:(extOf(d.name)||"FILE").toUpperCase()}));
+    return t;
+  }
+  function editForm(d){
+    var nameI=h("input",{class:"field",id:"e-name-"+d.id,value:d.name||"",maxlength:"200"});
+    var catS=h("select",{class:"field",id:"e-cat-"+d.id});
+    CATS.forEach(function(c){var o=h("option",{value:c[0],text:c[1]});if(c[0]===d.category)o.selected=true;catS.append(o)});
+    var noteT=h("textarea",{class:"field",id:"e-note-"+d.id,rows:"3",maxlength:"500",value:d.note||"",placeholder:"เช่น หมดอายุ 2030, ตัวจริงอยู่ที่ตู้เซฟ"});
+    return h("div",{class:"edit"},
+      h("label",{for:"e-name-"+d.id,text:"ชื่อ"}),nameI,
+      h("label",{for:"e-cat-"+d.id,text:"แฟ้ม"}),catS,
+      h("label",{for:"e-note-"+d.id,text:"บันทึก"}),noteT,
+      h("div",{class:"actions"},
+        h("button",{class:"btn primary small",type:"button",onclick:function(){
+          var nm=nameI.value.trim()||d.name;
+          dbApi.collection("docs").doc(d.id).update({name:nm,category:catS.value,note:noteT.value.trim()})
+            .then(function(){S.editing=null;render();toast("บันทึกการแก้ไขแล้ว")})
+            .catch(function(e){toast("บันทึกการแก้ไขไม่สำเร็จ"+codeOf(e),"bad")});
+        },text:"บันทึก"}),
+        h("button",{class:"btn small",type:"button",onclick:function(){S.editing=null;render()},text:"ยกเลิก"})));
+  }
+  /* The row goes first, so the list changes at once; the stored file is removed right after.
+     If the file cannot be removed, say so on screen and offer "ล้างไฟล์ค้าง" in the gauge. */
+  function removeDoc(d){
+    if(!dbApi)return;
+    S.confirming=null; S.deleting[d.id]=true; render();
+    dbApi.collection("docs").doc(d.id).delete().then(function(){
+      var step=(d.assetId&&assetsApi)?assetsApi.delete(d.assetId):Promise.resolve();
+      return step.then(function(){toast("ลบ “"+(d.name||"ไฟล์")+"” แล้ว")},function(e){
+        toast("ลบรายการแล้ว แต่ลบตัวไฟล์ไม่สำเร็จ"+codeOf(e)+" พื้นที่ยังไม่คืน กด “ล้างไฟล์ค้าง” ที่แถบพื้นที่ด้านบน","bad");
+      });
+    },function(e){
+      toast("ลบไม่สำเร็จ"+codeOf(e)+" ลองอีกครั้ง","bad");
+    }).then(function(){delete S.deleting[d.id];render();return refreshUsage()});
+  }
+  function card(d){
+    var body=h("div",{class:"card-body"});
+    if(S.deleting[d.id]){
+      body.append(h("div",{class:"name",text:d.name||"ไม่มีชื่อ"}),h("p",{class:"note",text:"กำลังลบ…"}));
+    }else if(S.editing===d.id){body.append(editForm(d))}
+    else{
+      body.append(h("div",{class:"name",text:d.name||"ไม่มีชื่อ"}));
+      if(d.note)body.append(h("p",{class:"note",text:d.note}));
+      body.append(h("div",{class:"meta"},h("span",{class:"tag",text:catLabel(d.category)}),h("span",{class:"mono",text:fmtBytes(d.size||0)}),h("span",{text:fmtDate(d.addedAt)})));
+      var act=h("div",{class:"actions"});
+      if(S.confirming===d.id){
+        act.append(h("button",{class:"btn danger small",type:"button",onclick:function(){removeDoc(d)},text:"ยืนยันลบ"}),
+          h("button",{class:"btn small",type:"button",onclick:function(){S.confirming=null;render()},text:"ยกเลิก"}));
+      }else{
+        if(d.assetId)act.append(h("button",{class:"btn small",type:"button",onclick:function(e){viewerReturn=e.currentTarget;openViewer(d)},text:"เปิดดู"}));
+        act.append(h("button",{class:"btn small",type:"button",onclick:function(){S.editing=d.id;S.confirming=null;render()},text:"แก้ไข"}),
+          h("button",{class:"btn small danger",type:"button",onclick:function(){S.confirming=d.id;S.editing=null;render()},text:"ลบ"}));
+      }
+      body.append(act);
+    }
+    return h("article",{class:"card","data-cat":d.category||"other"},thumb(d),body);
+  }
+  function render(){
+    var list=visibleDocs(), g=$("grid"); g.replaceChildren();
+    if(!list.length)g.append(emptyState());
+    else list.forEach(function(d){g.append(card(d))});
+    $("count").textContent=S.loaded?(list.length+" จาก "+S.docs.length+" รายการ"):"";
+  }
+
+  /* ---------- wiring ---------- */
+  function init(){
+    var sel=$("up-cat");
+    CATS.forEach(function(c){sel.append(h("option",{value:c[0],text:c[1]}))});
+    sel.value="other";
+    if(window.__localVault){
+      $("foot1").textContent="ไฟล์ทั้งหมดเก็บในเบราว์เซอร์ของเครื่องนี้ ไม่ได้ส่งขึ้นอินเทอร์เน็ต";
+      $("foot2").textContent="ถ้าล้างข้อมูลเบราว์เซอร์หรือเครื่องพัง ไฟล์จะหาย ควรมีสำเนาสำคัญอีกที่หนึ่ง";
+    }
+    $("pick").addEventListener("change",function(e){handleFiles(e.target.files)});
+    $("q").addEventListener("input",function(e){S.q=e.target.value;render()});
+    var slot=$("slot");
+    slot.addEventListener("dragover",function(e){e.preventDefault();slot.classList.add("over")});
+    slot.addEventListener("dragleave",function(){slot.classList.remove("over")});
+    slot.addEventListener("drop",function(e){e.preventDefault();slot.classList.remove("over");handleFiles(e.dataTransfer&&e.dataTransfer.files)});
+    renderGauge();renderSlot();render();
+
+    var c=window.claude;
+    if(!c||!c.use){S.dbState="none";S.assetsState="none";renderGauge();renderSlot();render();return}
+
+    c.use("assets").then(function(a){
+      assetsApi=a;
+      if(!a){S.assetsState="none";renderGauge();renderSlot();return}
+      return refreshUsage();
+    }).catch(function(){S.assetsState="none";renderGauge();renderSlot()});
+
+    c.use("db").then(function(db){
+      dbApi=db;
+      if(!db){S.dbState="none";render();renderSlot();return}
+      S.dbState="ready";renderSlot();
+      var timer=setTimeout(function(){if(!S.loaded){S.slow=true;render()}},10000);
+      db.collection("docs").onSnapshot(function(snap){
+        clearTimeout(timer);
+        S.docs=snap.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x});
+        S.loaded=true;S.fresh=!(snap.metadata&&snap.metadata.fromCache);S.slow=false;S.dbErr=null;render();renderGauge();
+      },function(err){clearTimeout(timer);S.dbErr=(err&&err.code)||"error";render()});
+    }).catch(function(){S.dbState="none";render();renderSlot()});
+  }
+  init();
+})();
+</script>
+
+</body>
+</html>
