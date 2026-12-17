@@ -202,7 +202,7 @@ button,input,select,textarea{font:inherit;color:inherit}
       <div class="slot-text">
         <h2>เพิ่มไฟล์เข้าตู้</h2>
         <p class="muted">ลากไฟล์มาวางที่นี่ หรือกดเลือกไฟล์ได้หลายไฟล์พร้อมกัน</p>
-        <p class="muted">รองรับ PDF, JPG, PNG, WebP, GIF, MP4, WebM, TXT, CSV, MD, JSON ไฟล์ละไม่เกิน 32 MB<br>ไฟล์ Word, Excel และ HEIC ให้แปลงเป็น PDF หรือ JPG ก่อน</p>
+        <p class="muted">รองรับ PDF, JPG, PNG, WebP, GIF, MP4, WebM, TXT, CSV, MD, JSON ไฟล์ละไม่เกิน 100 MB<br>ไฟล์ Word, Excel และ HEIC ให้แปลงเป็น PDF หรือ JPG ก่อน</p>
       </div>
     </div>
     <div class="slot-controls">
@@ -359,7 +359,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   var CATS=[["id","บัตรประจำตัว"],["money","การเงิน"],["health","สุขภาพ"],["home","บ้านและรถ"],["work","งานและการศึกษา"],["other","อื่นๆ"]];
   var TYPES={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",
     mp4:"video/mp4",webm:"video/webm",txt:"text/plain",csv:"text/csv",md:"text/markdown",json:"application/json"};
-  var MAX_FILE=32*1024*1024;
+  var MAX_FILE=100*1024*1024;
   var ICON_DRAWER='<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="5" width="32" height="38" rx="4"/><path d="M8 24h32"/><rect x="19" y="12" width="10" height="4" rx="2"/><rect x="19" y="31" width="10" height="4" rx="2"/></svg>';
 
   var S={docs:[],loaded:false,fresh:false,slow:false,dbState:"pending",assetsState:"pending",dbErr:null,
@@ -404,7 +404,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   function codeOf(e){return e&&e.code?" (รหัส "+e.code+")":""}
   function errText(e){
     switch(e&&e.code){
-      case "too_large":return "ไฟล์ใหญ่เกิน 32 MB";
+      case "too_large":return "ไฟล์ใหญ่เกิน 100 MB";
       case "unsupported_type":return "ชนิดไฟล์นี้ยังไม่รองรับ";
       case "quota_or_state":return "พื้นที่เต็มแล้ว ลบไฟล์เก่าก่อนแล้วลองใหม่";
       case "rate_limited":return "อัปโหลดถี่เกินไป รอสักครู่แล้วลองใหม่";
@@ -519,7 +519,7 @@ button,input,select,textarea{font:inherit;color:inherit}
       var type=TYPES[extOf(f.name)];
       if(!type){lines.push({bad:true,text:f.name+": ชนิดไฟล์นี้ยังไม่รองรับ"});continue}
       if(f.size===0){lines.push({bad:true,text:f.name+": ไฟล์ว่าง"});continue}
-      if(f.size>MAX_FILE){lines.push({bad:true,text:f.name+": ไฟล์ใหญ่เกิน 32 MB"});continue}
+      if(f.size>MAX_FILE){lines.push({bad:true,text:f.name+": ไฟล์ใหญ่เกิน 100 MB"});continue}
       if(S.usage&&(S.usage.maxBytes-S.usage.bytes<f.size||S.usage.files>=S.usage.maxFiles)){
         lines.push({bad:true,text:f.name+": พื้นที่ไม่พอ ลบไฟล์เก่าก่อนแล้วลองใหม่"});continue;
       }
